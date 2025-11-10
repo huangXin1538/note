@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      width: 400px;
+      height: 500px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden; /* 只允许内部列表滚动，避免出现第二个滚动条 */
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f5;
+    }
+    .header {
+      background: #4CAF50;
+      color: white;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: bold;
+      flex: 0 0 auto;
+    }
+    .quick-input {
+      padding: 16px;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      flex: 0 0 auto;
+    }
+    .quick-input textarea {
+      width: 100%;
+      height: 80px;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      resize: none;
+    }
+    .quick-input textarea:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+    .btn-save {
+      margin-top: 8px;
+      width: 100%;
+      padding: 10px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-save:hover {
+      background: #45a049;
+    }
+    .notes-list {
+      padding: 16px;
+      flex: 1 1 auto; /* 占据剩余空间 */
+      overflow-y: auto;
+      /* 预留滚动条空间，避免出现/消失导致布局抖动 */
+      scrollbar-gutter: stable;
+      /* 给右侧留一点内边距，避免内容被滚动条遮挡 */
+      padding-right: 12px;
+    }
+    .note-item {
+      background: white;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .note-content {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+    .note-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #666;
+      /* 保持单行并确保子项缩放表现合理 */
+      flex-wrap: nowrap;
+    }
+    .note-link {
+      color: #4CAF50;
+      text-decoration: none;
+      /* 在弹性布局中允许链接区域按需缩小并正确省略 */
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .note-link:hover {
+      text-decoration: underline;
+    }
+    .note-time {
+      color: #999;
+      flex-shrink: 0;
+    }
+    .btn-delete {
+      background: #f44336;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-delete:hover {
+      background: #da190b;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+    }
+    .stats {
+      padding: 12px 16px;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 13px;
+      color: #666;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .stats .count {
+      flex: 0 0 auto;
+      color: #666;
+    }
+    .stats .actions {
+      display: flex;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .btn-secondary {
+      padding: 6px 10px;
+      background: #eee;
+      color: #333;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      flex: 0 0 auto;
+    }
+    .btn-secondary:hover {
+      background: #e4e4e4;
+    }
+    
+    .note-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .edit-area {
+      width: 100%;
+      min-height: 80px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      resize: vertical;
+    }
+    .edit-area:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+    mark {
+      background-color: #fff2a8;
+      color: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    📝 Quick Note
+  </div>
+  
+  <div class="quick-input">
+    <textarea id="noteInput" placeholder="在这里快速记录想法...&#10;自动保存当前页面链接 (Ctrl+Shift+N)"></textarea>
+    <button class="btn-save" id="saveBtn">保存笔记</button>
+  </div>
+
+  <div class="stats">
+    <div class="count">共 <span id="noteCount">0</span> 条笔记</div>
+    <input id="searchInput" class="search-input" type="text" placeholder="搜索内容/标题/网址">
+    <button class="btn-secondary" id="exportTxtBtn">导出TXT</button>
+  </div>
+
+  <div class="notes-list" id="notesList">
+    <div class="empty-state">
+      还没有笔记,快来记录第一条吧!
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
